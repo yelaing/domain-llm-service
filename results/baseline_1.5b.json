@@ -1,0 +1,12 @@
+{
+  "model": "Qwen2.5-1.5B-Instruct",
+  "dtype": "float16",
+  "input_tokens": 52,
+  "output_tokens": 72,
+  "prefill_ms": 911.3,
+  "decode_tokens_per_s": 14.1,
+  "vram_after_load_gb": 2.88,
+  "vram_peak_gb": 2.91,
+  "load_s": 7.6,
+  "reply": "您好！感谢您购买我们的产品，请稍等片刻，我们会尽快为您查询和处理这个问题。同时，我们也会积极与物流公司联系，确保您的订单能够按时送到您的手中。如果您有任何其他问题或需要进一步的帮助，请随时联系我们。再次为我们未能及时提供准确信息表示歉意，并会努力改进服务。感谢您的理解和支持。"
+}

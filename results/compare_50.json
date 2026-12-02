@@ -1,0 +1,20 @@
+{
+  "base": {
+    "n": 50,
+    "format_ok": 0.46,
+    "avg_len": 331.48,
+    "avg_concrete": 2.54,
+    "avg_empty": 1.18,
+    "ask": 0.92,
+    "empathy": 0.94
+  },
+  "lora": {
+    "n": 50,
+    "format_ok": 0.74,
+    "avg_len": 140.28,
+    "avg_concrete": 2.84,
+    "avg_empty": 0.0,
+    "ask": 0.9,
+    "empathy": 1.0
+  }
+}

@@ -1,0 +1,29 @@
+# ---- 基础 ----
+# torch 单独装，带 CUDA：
+#   pip install torch --index-url https://download.pytorch.org/whl/cu126
+# 版本：2.14.1+cu126（实测环境）
+transformers>=5.25.0
+peft>=0.22.0
+accelerate>=1.16.0
+bitsandbytes>=0.50.2
+datasets>=5.2.0
+huggingface_hub>=2.5.0
+safetensors>=0.8.0
+tokenizers>=0.23.0
+
+# ---- 数据构造 ----
+openai>=3.60.0
+python-dotenv>=1.2.0
+
+# ---- 服务 ----
+fastapi>=0.165.0
+uvicorn[standard]>=0.55.0
+pydantic>=2.14.0
+streamlit>=1.36.0        # 可选：如果要配前端看板
+
+# ---- 压测 ----
+locust>=2.47.0
+
+# ---- 工具 ----
+psutil>=6.0.0
+numpy>=2.0.0

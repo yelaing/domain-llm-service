@@ -1,0 +1,17 @@
+{
+  "base_model": "E:\\models\\Qwen2.5-1.5B-Instruct",
+  "lora_r": 8,
+  "lora_alpha": 16,
+  "epochs": 3,
+  "batch": 1,
+  "grad_accum": 4,
+  "lr": 0.0002,
+  "max_len": 512,
+  "train_samples": 168,
+  "steps": 126,
+  "train_seconds": 204.3,
+  "vram_peak_gb": 3.44,
+  "final_loss": 1.645,
+  "first_loss": 2.3125,
+  "adapter_mb": 46.2
+}

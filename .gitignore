@@ -1,0 +1,29 @@
+# 模型权重与缓存（体积大，不进仓库）
+models/
+*.safetensors
+!output/**/*.safetensors
+
+# 训练产物（adapter 单独用 release 或 git-lfs 管理）
+output/**/optimizer.pt
+output/**/training_args.bin
+*.pt
+*.bin
+
+# 运行时
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.log
+*.err
+nohup.out
+
+# 压测临时文件（只保留 summary，history 太大）
+results/bench/*_stats_history.csv
+results/bench/*_exceptions.csv
+
+# IDE
+.idea/
+.vscode/
+.DS_Store
