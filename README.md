@@ -1,10 +1,35 @@
 # 客服领域大模型微调与推理服务
 
-> 把一个 1.5B 通用模型,用 218 条自建客服数据微调成"会按客服规范说话"的领域模型,
+> 把一个 1.5B 通用模型，用 218 条自建客服数据微调成"会按客服规范说话"的领域模型，
 > 然后用**同一套评测集**证明它真的变好了——而不是"感觉像人话了"。
 
-这个仓库的重点不是"我微调了一个模型",而是**每一步都有数字,每个数字都能复现**。
-包括那些不好看的数字:量化掉速 67%、单实例 QPS 只有 0.3、评测规则被我自己推翻过一次。
+[![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.14.1%2Bcu126-ee4c2c.svg)](https://pytorch.org/)
+[![transformers](https://img.shields.io/badge/transformers-5.25.0-yellow.svg)](https://huggingface.co/docs/transformers)
+[![LoRA](https://img.shields.io/badge/fine--tuning-LoRA%20r%3D8-purple.svg)]()
+[![GPU](https://img.shields.io/badge/GPU-RTX%204060%208GB-76b900.svg)]()
+[![API](https://img.shields.io/badge/API-OpenAI%20compatible-412991.svg)]()
+
+**30 秒版**：单卡 8G 笔记本上，用 218 条数据把 Qwen2.5-1.5B 微调成客服模型，
+格式合规率从 **46% 提到 74%**、空话表达**清零**；再用 50 题评测集、量化对比、
+locust 压测把每个数字的来源说清楚——**包括不好看的那些**（量化掉速 67%、单实例 QPS 只有 0.3）。
+
+这个仓库的重点不是"我微调了一个模型"，而是**每一步都有数字，每个数字都能复现**。
+
+---
+
+## 目录
+
+- [关键结果](#关键结果)
+- [架构](#架构)
+- [快速开始](#快速开始)
+- [五个关键取舍](#五个关键取舍每个都有数据支撑)
+- [下游接入：被真实 Agent 调用](#下游接入被真实-agent-调用跨仓库验证)
+- [训练与评测踩过的三个坑](#训练与评测踩过的三个坑都是真的不是编的)
+- [已知局限](#已知局限这版做不到的事)
+- [目录结构](#目录结构)
+- [环境](#环境)
+- [数据与权重说明](#数据与权重说明)
 
 ---
 
@@ -32,36 +57,45 @@
 
 ## 架构
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  数据层  scripts/build_dataset.py                            │
-│  8 个售后场景 × 种子诉求 → qwen-plus 扩写 → 去重/过滤/切分    │
-│  产出: data/processed/{train,val}.json（218 条,9:1）          │
-└──────────────────────────┬──────────────────────────────────┘
-                           ↓
-┌─────────────────────────────────────────────────────────────┐
-│  训练层  scripts/train_lora.py                               │
-│  Qwen2.5-1.5B + LoRA(rank 8, alpha 16, 全线性层)              │
-│  bf16 + 梯度检查点 + 余弦退火                                 │
-│  产出: output/lora-qwen2.5-1.5b-cs/（46.2 MB adapter）        │
-└──────────────────────────┬──────────────────────────────────┘
-                           ↓
-        ┌──────────────────┴──────────────────┐
-        ↓                                     ↓
-┌───────────────────────┐         ┌───────────────────────────┐
-│  评测层                │         │  服务层                    │
-│  eval/run_eval.py     │         │  serve/app.py             │
-│  规则判分:             │         │  OpenAI 兼容 + SSE 流式    │
-│  格式合规/答非所问/拒答 │         │  → 下游换模型只改 base_url │
-│  + 可选 LLM Judge     │         └───────────┬───────────────┘
-└───────────────────────┘                     ↓
-                                  ┌───────────────────────────┐
-                                  │  压测层 bench/locustfile  │
-                                  │  并发 1/2/4/8 → 找 P95 拐点│
-                                  └───────────────────────────┘
-```
+```mermaid
+flowchart TD
+    subgraph Data["① 数据层 · build_dataset.py"]
+        D1["8 个售后场景 × 种子诉求"] --> D2["qwen-plus 批量扩写"]
+        D2 --> D3["去重 / 长度过滤 / 9:1 切分"]
+        D3 --> D4[("data/processed<br/>218 条")]
+    end
 
----
+    subgraph Train["② 训练层 · train_lora.py"]
+        T1["Qwen2.5-1.5B-Instruct + LoRA<br/>r=8, alpha=16, 全线性层"] --> T2["bf16 + 梯度检查点<br/>余弦退火"]
+        T2 --> T3[("output/lora-...<br/>46.2 MB adapter")]
+    end
+
+    subgraph Eval["③ 评测层 · run_eval.py"]
+        E1["50 题同一口径"] --> E2["规则判分<br/>格式合规 / 答非所问 / 拒答"]
+        E2 --> E3["可选 LLM Judge 交叉验证"]
+    end
+
+    subgraph Serve["④ 服务层 · serve/app.py"]
+        S1["FastAPI<br/>OpenAI 兼容 + SSE"] --> S2["tools / tool_calls"]
+    end
+
+    subgraph Bench["⑤ 压测层 · locust"]
+        B1["并发 1 / 2 / 4 / 8"] --> B2["找 P95 拐点"]
+    end
+
+    D4 --> T1
+    T3 --> E1
+    T3 --> S1
+    S1 --> B1
+    T3 --> Q["⑥ 量化对比<br/>compare_quant.py<br/>fp16 vs NF4"]
+    S1 -.->|被调用| Agent["下游 Java 工单 Agent"]
+
+    style Data fill:#1f2937,stroke:#4b5563,color:#e5e7eb
+    style Train fill:#1e3a5f,stroke:#3b82f6,color:#e5e7eb
+    style Eval fill:#3b2f1e,stroke:#f59e0b,color:#e5e7eb
+    style Serve fill:#1e3b2f,stroke:#10b981,color:#e5e7eb
+    style Bench fill:#3b1e2f,stroke:#ec4899,color:#e5e7eb
+```
 
 ## 快速开始
 
